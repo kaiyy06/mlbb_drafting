@@ -35,8 +35,48 @@ export interface DraftConfig {
   timeoutBehavior: TimeoutBehavior;
 }
 
+/** Every team fields five players; player i plays the hero in pick slot i. */
+export const PLAYERS_PER_TEAM = 5;
+
 export interface TeamInfo {
   name: string;
+  /** Short name for tight spaces on the overlay, e.g. "FCON". Empty to derive one from the name. */
+  tag: string;
+  coach: string;
+  /** http(s) URL or a path under /assets/; empty for no logo. */
+  logoUrl: string;
+  /** Exactly PLAYERS_PER_TEAM names, in pick-slot order. Empty strings are allowed. */
+  players: string[];
+}
+
+/** Broadcast details shown in the middle of the overlay. All fields may be empty. */
+export interface MatchInfo {
+  /** Event or league name, e.g. "MPL ID Season 18". */
+  title: string;
+  /** e.g. "Grand Finals". */
+  stage: string;
+  /** e.g. "Match 10". */
+  matchLabel: string;
+  /** The rotation map for this game, e.g. "Golden Turret". */
+  mapName: string;
+}
+
+/** A finished game kept for the series, used for hero pick/ban/win stats. */
+export interface GameRecord {
+  gameNumber: number;
+  teams: Record<Side, { name: string; tag: string }>;
+  bans: SideSlots;
+  picks: SideSlots;
+  /** null when the admin skipped recording a winner. */
+  winner: Side | null;
+}
+
+export interface HeroStats {
+  picks: number;
+  bans: number;
+  wins: number;
+  /** Picks in games that have a recorded winner; the win rate is wins / decided. */
+  decided: number;
 }
 
 export interface DraftStep {
@@ -75,6 +115,11 @@ export type SideSlots = Record<Side, Array<HeroId | null>>;
 export interface DraftState {
   config: DraftConfig;
   teams: Record<Side, TeamInfo>;
+  match: MatchInfo;
+  /** Game number within the series, starting at 1. */
+  gameNumber: number;
+  /** Earlier games of the series, oldest first. */
+  history: GameRecord[];
   /** Heroes that may be banned or picked in this draft. */
   heroPool: HeroId[];
   sequence: DraftStep[];
@@ -96,6 +141,7 @@ export type DraftCommand =
       type: 'configure';
       config?: Partial<DraftConfig>;
       teams?: TeamsPatch;
+      match?: Partial<MatchInfo>;
       heroPool?: readonly HeroId[];
     }
   | { type: 'start' }
@@ -107,7 +153,11 @@ export type DraftCommand =
   | { type: 'swap'; side: Side; from: number; to: number }
   | { type: 'finish' }
   | { type: 'reset' }
-  | { type: 'swapSides' };
+  | { type: 'swapSides' }
+  /** Saves the finished game to the series and opens setup for the next game. */
+  | { type: 'nextGame'; winner: Side | null }
+  /** Clears the series history and starts again from game 1. */
+  | { type: 'newSeries' };
 
 export interface CommandContext {
   /** Current time in epoch milliseconds. */

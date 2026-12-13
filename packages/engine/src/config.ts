@@ -1,6 +1,6 @@
 import { DraftError } from './errors';
-import type { DraftConfig, HeroId, Side, TeamInfo, TeamsPatch } from './types';
-import { SIDES } from './types';
+import type { DraftConfig, HeroId, MatchInfo, Side, TeamInfo, TeamsPatch } from './types';
+import { PLAYERS_PER_TEAM, SIDES } from './types';
 
 export const DEFAULT_CONFIG: DraftConfig = {
   banFormat: 10,
@@ -11,18 +11,30 @@ export const DEFAULT_CONFIG: DraftConfig = {
   timeoutBehavior: 'auto',
 };
 
+const emptyPlayers = (): string[] => Array.from({ length: PLAYERS_PER_TEAM }, () => '');
+
 export const DEFAULT_TEAMS: Record<Side, TeamInfo> = {
-  blue: { name: 'Blue Team' },
-  red: { name: 'Red Team' },
+  blue: { name: 'Blue Team', tag: '', coach: '', logoUrl: '', players: emptyPlayers() },
+  red: { name: 'Red Team', tag: '', coach: '', logoUrl: '', players: emptyPlayers() },
 };
+
+export const DEFAULT_MATCH: MatchInfo = { title: '', stage: '', matchLabel: '', mapName: '' };
 
 export const LIMITS = {
   turnSeconds: { min: 10, max: 120 },
   revealSeconds: { min: 0, max: 10 },
   preparationSeconds: { min: 0, max: 120 },
   teamNameLength: 40,
+  teamTagLength: 6,
+  coachLength: 32,
+  playerNameLength: 24,
+  logoUrlLength: 500,
+  matchFieldLength: 48,
   heroIdLength: 64,
 } as const;
+
+/** Accepts http(s) URLs and files the streamer put under /assets/. */
+const LOGO_URL = /^(?!.*\.\.)(https?:\/\/[^\s"'<>]+|\/assets\/[\w\-./]+)$/i;
 
 /** Merges a partial config into a base config and validates the result. */
 export function resolveConfig(base: DraftConfig, patch: Partial<DraftConfig> = {}): DraftConfig {
@@ -50,25 +62,69 @@ export function resolveConfig(base: DraftConfig, patch: Partial<DraftConfig> = {
   return config;
 }
 
-/** Merges team names into the current teams; names are trimmed and must not be empty. */
+/** Merges team details into the current teams and validates them. */
 export function resolveTeams(base: Record<Side, TeamInfo>, patch: TeamsPatch = {}): Record<Side, TeamInfo> {
-  const teams: Record<Side, TeamInfo> = { blue: { ...base.blue }, red: { ...base.red } };
+  const teams: Record<Side, TeamInfo> = {
+    blue: { ...base.blue, players: [...base.blue.players] },
+    red: { ...base.red, players: [...base.red.players] },
+  };
   for (const side of SIDES) {
-    const name = patch[side]?.name;
-    if (name === undefined) continue;
-    const trimmed = name.trim();
-    if (trimmed.length === 0) {
-      throw new DraftError('INVALID_CONFIG', 'Team name cannot be empty.');
+    const change = patch[side];
+    if (!change) continue;
+    const team = teams[side];
+
+    if (change.name !== undefined) {
+      const name = cleanText('Team name', change.name, LIMITS.teamNameLength);
+      if (name.length === 0) {
+        throw new DraftError('INVALID_CONFIG', 'Team name cannot be empty.');
+      }
+      team.name = name;
     }
-    if (trimmed.length > LIMITS.teamNameLength) {
-      throw new DraftError(
-        'INVALID_CONFIG',
-        `Team name must be at most ${LIMITS.teamNameLength} characters.`,
-      );
+    if (change.tag !== undefined) {
+      team.tag = cleanText('Team tag', change.tag, LIMITS.teamTagLength).toUpperCase();
     }
-    teams[side] = { ...teams[side], name: trimmed };
+    if (change.coach !== undefined) {
+      team.coach = cleanText('Coach name', change.coach, LIMITS.coachLength);
+    }
+    if (change.logoUrl !== undefined) {
+      const logoUrl = cleanText('Logo URL', change.logoUrl, LIMITS.logoUrlLength);
+      if (logoUrl !== '' && !LOGO_URL.test(logoUrl)) {
+        throw new DraftError('INVALID_CONFIG', 'Logo URL must start with http://, https:// or /assets/.');
+      }
+      team.logoUrl = logoUrl;
+    }
+    if (change.players !== undefined) {
+      if (!Array.isArray(change.players) || change.players.length !== PLAYERS_PER_TEAM) {
+        throw new DraftError('INVALID_CONFIG', `A team needs exactly ${PLAYERS_PER_TEAM} player names.`);
+      }
+      team.players = change.players.map((player) => cleanText('Player name', player, LIMITS.playerNameLength));
+    }
   }
   return teams;
+}
+
+/** Merges broadcast match details; every field is optional text. */
+export function resolveMatch(base: MatchInfo, patch: Partial<MatchInfo> = {}): MatchInfo {
+  const match: MatchInfo = { ...base };
+  const labels: Record<keyof MatchInfo, string> = {
+    title: 'Event name',
+    stage: 'Stage',
+    matchLabel: 'Match label',
+    mapName: 'Map name',
+  };
+  for (const key of Object.keys(labels) as Array<keyof MatchInfo>) {
+    const value = patch[key];
+    if (value !== undefined) match[key] = cleanText(labels[key], value, LIMITS.matchFieldLength);
+  }
+  return match;
+}
+
+/** Short team name for the overlay: the tag if set, otherwise the first letters of the name. */
+export function teamTag(team: Pick<TeamInfo, 'name' | 'tag'>): string {
+  if (team.tag) return team.tag;
+  const words = team.name.split(/\s+/).filter(Boolean);
+  const initials = words.length > 1 ? words.map((word) => word[0]).join('') : team.name;
+  return initials.slice(0, 4).toUpperCase();
 }
 
 /** Removes blanks and duplicates, and makes sure there are enough heroes to fill every step. */
@@ -98,4 +154,15 @@ function assertWholeNumber(label: string, value: number, range: { min: number; m
       `${label} must be a whole number of seconds from ${range.min} to ${range.max}.`,
     );
   }
+}
+
+function cleanText(label: string, value: unknown, maxLength: number): string {
+  if (typeof value !== 'string') {
+    throw new DraftError('INVALID_CONFIG', `${label} must be text.`);
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > maxLength) {
+    throw new DraftError('INVALID_CONFIG', `${label} must be at most ${maxLength} characters.`);
+  }
+  return trimmed;
 }

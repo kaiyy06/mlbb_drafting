@@ -16,7 +16,24 @@ const configPatch = z
   .partial()
   .strict();
 
-const teamPatch = z.object({ name: z.string().max(80) }).partial().strict();
+// Lengths here only cap message size; the engine applies the real limits.
+const text = (max: number) => z.string().max(max);
+
+const teamPatch = z
+  .object({
+    name: text(80),
+    tag: text(16),
+    coach: text(64),
+    logoUrl: text(600),
+    players: z.array(text(48)).max(10),
+  })
+  .partial()
+  .strict();
+
+const matchPatch = z
+  .object({ title: text(96), stage: text(96), matchLabel: text(96), mapName: text(96) })
+  .partial()
+  .strict();
 
 export const commandSchema = z.discriminatedUnion('type', [
   z
@@ -24,6 +41,7 @@ export const commandSchema = z.discriminatedUnion('type', [
       type: z.literal('configure'),
       config: configPatch.optional(),
       teams: z.object({ blue: teamPatch.optional(), red: teamPatch.optional() }).strict().optional(),
+      match: matchPatch.optional(),
       heroPool: z.array(heroId).max(500).optional(),
     })
     .strict(),
@@ -39,6 +57,8 @@ export const commandSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('finish') }).strict(),
   z.object({ type: z.literal('reset') }).strict(),
   z.object({ type: z.literal('swapSides') }).strict(),
+  z.object({ type: z.literal('nextGame'), winner: side.nullable() }).strict(),
+  z.object({ type: z.literal('newSeries') }).strict(),
 ]);
 
 export const clientMessageSchema = z.discriminatedUnion('type', [

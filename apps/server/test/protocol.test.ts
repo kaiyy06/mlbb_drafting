@@ -14,6 +14,11 @@ describe('parseClientMessage', () => {
   it('accepts every draft command shape', () => {
     const commands = [
       { type: 'configure', config: { banFormat: 6, turnSeconds: 30 }, teams: { blue: { name: 'ONIC' } } },
+      {
+        type: 'configure',
+        teams: { red: { tag: 'VGR', coach: 'Naga', logoUrl: 'https://example.com/vgr.png', players: ['a', 'b', 'c', 'd', 'e'] } },
+        match: { title: 'MPL', stage: 'Grand Finals', matchLabel: 'Match 10', mapName: 'Golden Turret' },
+      },
       { type: 'start' },
       { type: 'select', heroId: 'fanny' },
       { type: 'timeout' },
@@ -24,6 +29,9 @@ describe('parseClientMessage', () => {
       { type: 'finish' },
       { type: 'reset' },
       { type: 'swapSides' },
+      { type: 'nextGame', winner: 'blue' },
+      { type: 'nextGame', winner: null },
+      { type: 'newSeries' },
     ];
     for (const command of commands) {
       const result = parseClientMessage(JSON.stringify({ type: 'command', requestId: 'r1', command }));

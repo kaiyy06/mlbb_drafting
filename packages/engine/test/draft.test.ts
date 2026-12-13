@@ -99,7 +99,8 @@ describe('configure', () => {
       createDraft({ heroPool: HEROES, teams: { blue: { name: 'A' }, red: { name: 'B' } } }),
       { type: 'swapSides' },
     );
-    expect(draft.teams).toEqual({ blue: { name: 'B' }, red: { name: 'A' } });
+    expect(draft.teams.blue.name).toBe('B');
+    expect(draft.teams.red.name).toBe('A');
   });
 });
 

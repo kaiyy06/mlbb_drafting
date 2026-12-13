@@ -1,8 +1,10 @@
 import {
   DEFAULT_CONFIG,
+  DEFAULT_MATCH,
   DEFAULT_TEAMS,
   normalizeHeroPool,
   resolveConfig,
+  resolveMatch,
   resolveTeams,
 } from './config';
 import { DraftError } from './errors';
@@ -16,6 +18,7 @@ import type {
   DraftState,
   DraftStep,
   HeroId,
+  MatchInfo,
   SideSlots,
   TeamsPatch,
 } from './types';
@@ -24,6 +27,7 @@ export interface CreateDraftOptions {
   heroPool: readonly HeroId[];
   config?: Partial<DraftConfig>;
   teams?: TeamsPatch;
+  match?: Partial<MatchInfo>;
 }
 
 /** Creates a draft in the setup phase. Throws DraftError when the options are invalid. */
@@ -33,6 +37,9 @@ export function createDraft(options: CreateDraftOptions): DraftState {
   return {
     config,
     teams: resolveTeams(DEFAULT_TEAMS, options.teams),
+    match: resolveMatch(DEFAULT_MATCH, options.match),
+    gameNumber: 1,
+    history: [],
     heroPool: normalizeHeroPool(options.heroPool, sequence.length),
     sequence,
     phase: 'setup',
@@ -61,6 +68,9 @@ export function applyCommand(state: DraftState, command: DraftCommand, ctx: Comm
       }
       if (command.teams) {
         next.teams = resolveTeams(next.teams, command.teams);
+      }
+      if (command.match) {
+        next.match = resolveMatch(next.match, command.match);
       }
       next.heroPool = normalizeHeroPool(command.heroPool ?? next.heroPool, next.sequence.length);
       Object.assign(next, emptySlots(next.sequence));
@@ -138,17 +148,39 @@ export function applyCommand(state: DraftState, command: DraftCommand, ctx: Comm
     }
 
     case 'reset': {
-      next.phase = 'setup';
-      next.stepIndex = 0;
-      next.log = [];
-      next.timer = { deadline: null, pausedRemainingMs: null };
-      Object.assign(next, emptySlots(next.sequence));
+      clearDraft(next);
       break;
     }
 
     case 'swapSides': {
       requirePhase(next, ['setup'], 'Sides can only be swapped before the draft starts.');
       next.teams = { blue: next.teams.red, red: next.teams.blue };
+      break;
+    }
+
+    case 'nextGame': {
+      requirePhase(next, ['preparation', 'complete'], 'Finish the draft before moving to the next game.');
+      next.history.push({
+        gameNumber: next.gameNumber,
+        teams: {
+          blue: { name: next.teams.blue.name, tag: next.teams.blue.tag },
+          red: { name: next.teams.red.name, tag: next.teams.red.tag },
+        },
+        bans: next.bans,
+        picks: next.picks,
+        winner: command.winner,
+      });
+      next.gameNumber += 1;
+      // Each game gets a new rotation map, so the old one should not linger on stream.
+      next.match = { ...next.match, mapName: '' };
+      clearDraft(next);
+      break;
+    }
+
+    case 'newSeries': {
+      requirePhase(next, ['setup'], 'Start a new series from match setup.');
+      next.history = [];
+      next.gameNumber = 1;
       break;
     }
 
@@ -176,6 +208,15 @@ export function tick(state: DraftState, ctx: CommandContext): DraftState {
   }
   if (state.config.timeoutBehavior === 'wait') return state;
   return applyCommand(state, { type: 'timeout' }, ctx);
+}
+
+/** Empties every slot and returns to setup, keeping settings, teams and the series. */
+function clearDraft(next: DraftState): void {
+  next.phase = 'setup';
+  next.stepIndex = 0;
+  next.log = [];
+  next.timer = { deadline: null, pausedRemainingMs: null };
+  Object.assign(next, emptySlots(next.sequence));
 }
 
 function resolveTimeout(next: DraftState, ctx: CommandContext): void {
