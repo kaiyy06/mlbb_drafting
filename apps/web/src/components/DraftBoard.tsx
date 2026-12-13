@@ -10,16 +10,16 @@ export interface PickSlotRef {
 interface DraftBoardProps {
   state: DraftState;
   clockOffset: number;
-  variant: 'admin' | 'overlay';
   /** Admin only: the pick slot chosen as the first half of a trade. */
   selectedPick?: PickSlotRef | null;
   onPickClick?: (slot: PickSlotRef) => void;
 }
 
-export function DraftBoard({ state, clockOffset, variant, selectedPick, onPickClick }: DraftBoardProps) {
+/** Compact board for the admin panel; the stream uses the broadcast bar instead. */
+export function DraftBoard({ state, clockOffset, selectedPick, onPickClick }: DraftBoardProps) {
   const step = currentStep(state);
   return (
-    <div className={`board board--${variant}`}>
+    <div className="board">
       <TeamColumn side="blue" state={state} step={step} selectedPick={selectedPick} onPickClick={onPickClick} />
       <div className="board__center">
         <p className="board__phase">{phaseTitle(state)}</p>

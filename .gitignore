@@ -21,5 +21,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Local hero models (see README: assets are supplied by each streamer)
-apps/web/public/models/
+# Streamer-supplied overlay assets (hero art belongs to Moonton; see apps/web/public/assets/README.md)
+apps/web/public/assets/models/
+apps/web/public/assets/portraits/
+apps/web/public/assets/logos/
+apps/web/public/assets/manifest.json

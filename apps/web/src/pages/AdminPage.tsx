@@ -87,7 +87,6 @@ export function AdminPage({ roomId }: AdminPageProps) {
           <DraftBoard
             state={state}
             clockOffset={clockOffset}
-            variant="admin"
             selectedPick={tradeFrom}
             onPickClick={isAdmin ? handlePickClick : undefined}
           />

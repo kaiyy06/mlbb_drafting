@@ -1,0 +1,508 @@
+/*
+ * Broadcast draft bar, laid out in pixels for a 1920x1080 frame (the stage is
+ * scaled to the window). Two identical layers are stacked: .bc--back paints
+ * panel backgrounds and pick artwork, .bc--front paints text and outlines.
+ */
+
+.bc-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bc-stage--back {
+  z-index: 0;
+}
+
+.bc-stage--front {
+  z-index: 2;
+}
+
+.bc-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.bc {
+  --bc-panel: rgba(8, 24, 58, 0.9);
+  --bc-panel-2: rgba(13, 38, 86, 0.92);
+  --bc-line: #3fcff7;
+  --bc-strip: #8be4fb;
+  --bc-strip-2: #49c9ee;
+  --bc-ink: #071735;
+  --bc-text: #eaf8ff;
+  --bc-accent: #5edbff;
+  --bc-blue: #3fa9ff;
+  --bc-red: #ff4f6a;
+
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  display: grid;
+  grid-template-columns: 750px 340px 750px;
+  grid-template-rows: 64px 284px;
+  gap: 8px 16px;
+  font-family: Bahnschrift, 'DIN Alternate', 'Segoe UI', system-ui, sans-serif;
+  color: var(--bc-text);
+}
+
+/* Panels: background on the back layer, outline on the front layer. */
+
+.bc-panel {
+  position: relative;
+  border: 1px solid transparent;
+}
+
+.bc--back .bc-panel {
+  background: linear-gradient(180deg, var(--bc-panel-2), var(--bc-panel));
+}
+
+.bc--front .bc-panel {
+  border-color: rgba(63, 207, 247, 0.55);
+}
+
+.bc--front .bc-panel.is-active {
+  border-color: var(--bc-accent);
+  box-shadow:
+    0 0 0 2px var(--bc-accent),
+    0 0 22px rgba(94, 219, 255, 0.55);
+  animation: bc-active 1.4s ease-in-out infinite;
+}
+
+@keyframes bc-active {
+  50% {
+    box-shadow:
+      0 0 0 2px var(--bc-accent),
+      0 0 34px rgba(94, 219, 255, 0.85);
+  }
+}
+
+/* Ban rows */
+
+.bc-bans {
+  display: grid;
+  gap: 4px;
+}
+
+.bc-bans--blue {
+  grid-template-columns: 150px repeat(5, 1fr);
+}
+
+.bc-bans--red {
+  grid-template-columns: repeat(5, 1fr) 150px;
+}
+
+.bc-coach {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 14px;
+}
+
+.bc--back .bc-coach {
+  background: linear-gradient(90deg, #1f6fd6, #123c8c);
+}
+
+.bc-bans--red .bc-coach {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.bc--back .bc-bans--red .bc-coach {
+  background: linear-gradient(270deg, #1f6fd6, #123c8c);
+}
+
+.bc-coach__name {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.bc-coach__role {
+  font-size: 13px;
+  color: var(--bc-strip);
+  text-transform: uppercase;
+}
+
+.bc-ban {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.bc-ban__icon {
+  width: 30px;
+  height: 30px;
+  color: rgba(94, 219, 255, 0.7);
+}
+
+.bc-ban.is-skipped .bc-ban__icon {
+  color: rgba(255, 79, 106, 0.75);
+}
+
+.bc-ban__art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) brightness(0.85);
+  animation: bc-lock 420ms ease-out;
+}
+
+.bc-ban__name {
+  padding: 0 6px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: #b9c6d8;
+  text-decoration: line-through;
+  text-decoration-color: var(--bc-red);
+  animation: bc-lock 420ms ease-out;
+}
+
+/* Pick rows */
+
+.bc-picks {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.bc-pick {
+  display: grid;
+  grid-template-rows: 30px 1fr 36px;
+  overflow: hidden;
+}
+
+.bc--back .bc-pick.is-locked {
+  background: linear-gradient(180deg, #0f3a7a, #081a40);
+}
+
+.bc-pick__visual {
+  position: absolute;
+  inset: 30px 0 36px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.bc-art {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  animation: bc-lock 520ms ease-out;
+}
+
+.bc-art--initials {
+  display: grid;
+  place-items: center;
+  font-size: 64px;
+  font-weight: 800;
+  color: rgba(234, 248, 255, 0.85);
+  text-shadow: 0 0 24px rgba(94, 219, 255, 0.6);
+}
+
+.bc-mark {
+  font-size: 54px;
+  font-weight: 800;
+  color: rgba(94, 219, 255, 0.85);
+  letter-spacing: 0.02em;
+}
+
+.bc-mark--logo {
+  width: 70%;
+  max-height: 70%;
+  object-fit: contain;
+}
+
+.bc-pick__hero,
+.bc-pick__player {
+  display: grid;
+  place-items: center;
+  padding: 0 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 700;
+}
+
+.bc-pick__hero {
+  font-size: 17px;
+  text-transform: uppercase;
+  color: var(--bc-ink);
+}
+
+.bc--front .bc-pick.is-locked .bc-pick__hero {
+  background: linear-gradient(180deg, var(--bc-strip), var(--bc-strip-2));
+}
+
+.bc-pick__player {
+  font-size: 19px;
+  color: var(--bc-ink);
+  background: linear-gradient(180deg, var(--bc-strip), var(--bc-strip-2));
+}
+
+.bc-pick.is-active .bc-pick__player {
+  background: linear-gradient(180deg, #fff2b8, #f5c451);
+}
+
+.bc-pick__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.bc-pick__info {
+  padding: 10px 12px;
+  background: linear-gradient(180deg, transparent, rgba(4, 14, 36, 0.92) 40%);
+  animation: bc-rise 500ms ease-out both;
+  animation-delay: 250ms;
+}
+
+.bc-pick__roles {
+  margin: 0;
+  font-size: 15px;
+  color: var(--bc-strip);
+}
+
+.bc-stats {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.bc-stats div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.bc-stats dt {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--bc-accent);
+}
+
+.bc-stats dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The "upgrade" flash that plays when a hero locks in. */
+.bc-pick__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.95), rgba(94, 219, 255, 0.6) 35%, transparent 70%);
+  opacity: 0;
+  animation: bc-flash 900ms ease-out;
+  pointer-events: none;
+}
+
+@keyframes bc-flash {
+  0% {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes bc-lock {
+  from {
+    transform: scale(1.15);
+    filter: brightness(2);
+  }
+}
+
+@keyframes bc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Centre */
+
+.bc-map {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 14px;
+}
+
+.bc-map__icon {
+  width: 24px;
+  height: 24px;
+  color: #f5c451;
+  flex: none;
+}
+
+.bc-map__name {
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bc-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 12px;
+  text-align: center;
+}
+
+.bc--back .bc-center {
+  background:
+    radial-gradient(circle at 50% 30%, rgba(63, 207, 247, 0.25), transparent 65%),
+    linear-gradient(180deg, #0d2a64, #061532);
+}
+
+.bc-center__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--bc-accent);
+  text-transform: uppercase;
+}
+
+.bc-center__teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.bc-center__match {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.bc-center__stage {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.bc-center__details {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bc-accent);
+  text-transform: uppercase;
+}
+
+.bc-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.bc-badge__logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+}
+
+.bc-badge__tag {
+  font-size: 26px;
+  font-weight: 800;
+}
+
+/* Timer */
+
+.bc-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.bc-timer__row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  width: 100%;
+}
+
+.bc-timer__arrow {
+  font-size: 22px;
+  color: var(--bc-accent);
+}
+
+.bc-timer__arrow--blue {
+  text-align: right;
+  padding-right: 12px;
+}
+
+.bc-timer__arrow--red {
+  text-align: left;
+  padding-left: 12px;
+}
+
+.bc-timer.is-blue .bc-timer__arrow {
+  color: var(--bc-blue);
+}
+
+.bc-timer.is-red .bc-timer__arrow {
+  color: var(--bc-red);
+}
+
+.bc-timer__value {
+  min-width: 2ch;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-timer.is-low .bc-timer__value {
+  color: #ff6b7f;
+}
+
+.bc-timer__label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #b9c6d8;
+  text-transform: uppercase;
+}
+
+.bc-message {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(8, 24, 58, 0.9);
+  color: #b9c6d8;
+  font: 14px 'Segoe UI', system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bc *,
+  .bc--front .bc-panel.is-active {
+    animation: none !important;
+  }
+}
