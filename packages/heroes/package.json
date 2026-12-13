@@ -1,0 +1,15 @@
+{
+  "name": "@mlbb/heroes",
+  "version": "0.1.0",
+  "private": true,
+  "description": "MLBB hero roster used for the draft hero pool",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  }
+}
