@@ -283,6 +283,59 @@ a {
   color: var(--muted);
 }
 
+.panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
+.fieldset {
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.fieldset__legend {
+  padding: 0 0.4rem;
+  font-weight: 600;
+}
+
+.fieldset--blue {
+  border-color: rgba(61, 139, 253, 0.5);
+}
+
+.fieldset--red {
+  border-color: rgba(240, 82, 79, 0.5);
+}
+
+.team-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: 1rem;
+}
+
+.form-grid--team {
+  grid-template-columns: 2fr 1fr;
+}
+
+.form-grid--players {
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  margin-top: 0.9rem;
+}
+
+.button--blue {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.button--red {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
 /* Draft board (shared by admin and overlay) */
 
 .board {

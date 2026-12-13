@@ -1,25 +1,153 @@
-import { LIMITS, type DraftCommand, type DraftConfig, type DraftState, type Side } from '@mlbb/engine';
+import {
+  LIMITS,
+  type DraftCommand,
+  type DraftConfig,
+  type DraftState,
+  type MatchInfo,
+  type Side,
+  type TeamInfo,
+} from '@mlbb/engine';
 import { useEffect, useState } from 'react';
+import { TextField } from './TextField';
 
-interface SetupPanelProps {
+interface PanelProps {
   state: DraftState;
   busy: boolean;
   run: (command: DraftCommand) => void;
 }
 
-export function SetupPanel({ state, busy, run }: SetupPanelProps) {
-  const configure = (config: Partial<DraftConfig>) => run({ type: 'configure', config });
+/** Everything the admin sets before a game: match details, both teams and the draft rules. */
+export function SetupPanel({ state, busy, run }: PanelProps) {
+  const [confirmNewSeries, setConfirmNewSeries] = useState(false);
+  useEffect(() => {
+    if (!confirmNewSeries) return;
+    const id = window.setTimeout(() => setConfirmNewSeries(false), 4_000);
+    return () => window.clearTimeout(id);
+  }, [confirmNewSeries]);
 
   return (
     <section className="panel" aria-labelledby="setup-title">
-      <h2 id="setup-title" className="panel__title">
-        Match setup
-      </h2>
+      <div className="panel__head">
+        <h2 id="setup-title" className="panel__title">
+          Game {state.gameNumber} setup
+        </h2>
+        {state.history.length > 0 && (
+          <p className="muted">
+            {state.history.length} earlier {state.history.length === 1 ? 'game' : 'games'} in this series
+          </p>
+        )}
+      </div>
 
+      <MatchFields state={state} run={run} />
+
+      <div className="team-forms">
+        <TeamFields side="blue" team={state.teams.blue} run={run} />
+        <TeamFields side="red" team={state.teams.red} run={run} />
+      </div>
+
+      <RulesFields state={state} run={run} />
+
+      <div className="actions">
+        <button type="button" className="button" disabled={busy} onClick={() => run({ type: 'swapSides' })}>
+          Swap sides
+        </button>
+        {state.history.length > 0 && (
+          <button
+            type="button"
+            className={`button${confirmNewSeries ? ' button--danger' : ''}`}
+            disabled={busy}
+            onClick={() => {
+              if (confirmNewSeries) {
+                setConfirmNewSeries(false);
+                run({ type: 'newSeries' });
+              } else {
+                setConfirmNewSeries(true);
+              }
+            }}
+          >
+            {confirmNewSeries ? 'Click again to clear the series' : 'Start a new series'}
+          </button>
+        )}
+        <button type="button" className="button button--primary" disabled={busy} onClick={() => run({ type: 'start' })}>
+          Start draft
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** Event, stage, match label and map. Also shown during the draft so the map can be filled in. */
+export function MatchFields({ state, run }: Omit<PanelProps, 'busy'>) {
+  const set = (match: Partial<MatchInfo>) => run({ type: 'configure', match });
+  const max = LIMITS.matchFieldLength;
+  return (
+    <fieldset className="fieldset">
+      <legend className="fieldset__legend">Match</legend>
       <div className="form-grid">
-        <TeamNameField side="blue" state={state} run={run} />
-        <TeamNameField side="red" state={state} run={run} />
+        <TextField label="Event" value={state.match.title} maxLength={max} placeholder="MPL ID Season 18" onCommit={(title) => set({ title })} />
+        <TextField label="Stage" value={state.match.stage} maxLength={max} placeholder="Grand Finals" onCommit={(stage) => set({ stage })} />
+        <TextField label="Match" value={state.match.matchLabel} maxLength={max} placeholder="Match 10" onCommit={(matchLabel) => set({ matchLabel })} />
+        <TextField label="Map" value={state.match.mapName} maxLength={max} placeholder="Golden Turret" onCommit={(mapName) => set({ mapName })} />
+      </div>
+    </fieldset>
+  );
+}
 
+interface TeamFieldsProps {
+  side: Side;
+  team: TeamInfo;
+  run: (command: DraftCommand) => void;
+}
+
+function TeamFields({ side, team, run }: TeamFieldsProps) {
+  const set = (patch: Partial<TeamInfo>) =>
+    run({ type: 'configure', teams: side === 'blue' ? { blue: patch } : { red: patch } });
+  const setPlayer = (index: number, name: string) =>
+    set({ players: team.players.map((player, i) => (i === index ? name : player)) });
+
+  return (
+    <fieldset className={`fieldset fieldset--${side}`}>
+      <legend className="fieldset__legend">{side === 'blue' ? 'Blue side' : 'Red side'}</legend>
+      <div className="form-grid form-grid--team">
+        <TextField
+          label="Team name"
+          value={team.name}
+          maxLength={LIMITS.teamNameLength}
+          required
+          className={`input--${side}`}
+          onCommit={(name) => set({ name })}
+        />
+        <TextField label="Tag" value={team.tag} maxLength={LIMITS.teamTagLength} placeholder="FCON" onCommit={(tag) => set({ tag })} />
+        <TextField label="Coach" value={team.coach} maxLength={LIMITS.coachLength} onCommit={(coach) => set({ coach })} />
+        <TextField
+          label="Logo URL"
+          value={team.logoUrl}
+          maxLength={LIMITS.logoUrlLength}
+          placeholder="https://… or /assets/logos/team.png"
+          onCommit={(logoUrl) => set({ logoUrl })}
+        />
+      </div>
+      <div className="form-grid form-grid--players">
+        {team.players.map((player, index) => (
+          <TextField
+            key={index}
+            label={`Player ${index + 1}`}
+            value={player}
+            maxLength={LIMITS.playerNameLength}
+            onCommit={(name) => setPlayer(index, name)}
+          />
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function RulesFields({ state, run }: Omit<PanelProps, 'busy'>) {
+  const configure = (config: Partial<DraftConfig>) => run({ type: 'configure', config });
+  return (
+    <fieldset className="fieldset">
+      <legend className="fieldset__legend">Draft rules</legend>
+      <div className="form-grid">
         <label className="field">
           <span className="field__label">Bans</span>
           <select
@@ -73,54 +201,6 @@ export function SetupPanel({ state, busy, run }: SetupPanelProps) {
           </select>
         </label>
       </div>
-
-      <div className="actions">
-        <button type="button" className="button" disabled={busy} onClick={() => run({ type: 'swapSides' })}>
-          Swap sides
-        </button>
-        <button type="button" className="button button--primary" disabled={busy} onClick={() => run({ type: 'start' })}>
-          Start draft
-        </button>
-      </div>
-    </section>
-  );
-}
-
-interface TeamNameFieldProps {
-  side: Side;
-  state: DraftState;
-  run: (command: DraftCommand) => void;
-}
-
-function TeamNameField({ side, state, run }: TeamNameFieldProps) {
-  const saved = state.teams[side].name;
-  const [value, setValue] = useState(saved);
-  useEffect(() => setValue(saved), [saved]);
-
-  const commit = () => {
-    const trimmed = value.trim();
-    if (trimmed === '') {
-      setValue(saved);
-      return;
-    }
-    if (trimmed === saved) return;
-    const teams = side === 'blue' ? { blue: { name: trimmed } } : { red: { name: trimmed } };
-    run({ type: 'configure', teams });
-  };
-
-  return (
-    <label className="field">
-      <span className="field__label">{side === 'blue' ? 'Blue side team' : 'Red side team'}</span>
-      <input
-        className={`input input--${side}`}
-        value={value}
-        maxLength={LIMITS.teamNameLength}
-        onChange={(event) => setValue(event.target.value)}
-        onBlur={commit}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') event.currentTarget.blur();
-        }}
-      />
-    </label>
+    </fieldset>
   );
 }

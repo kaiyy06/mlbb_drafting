@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { AdminControls } from '../components/AdminControls';
 import { DraftBoard, type PickSlotRef } from '../components/DraftBoard';
 import { HeroGrid } from '../components/HeroGrid';
-import { SetupPanel } from '../components/SetupPanel';
+import { ResultPanel } from '../components/ResultPanel';
+import { MatchFields, SetupPanel } from '../components/SetupPanel';
 import { adminUrl, overlayUrl, takeAdminKey } from '../lib/routes';
 import { useDraftRoom, type ConnectionStatus } from '../lib/useDraftRoom';
 
@@ -98,6 +99,14 @@ export function AdminPage({ roomId }: AdminPageProps) {
           )}
           {isAdmin && state.phase === 'preparation' && (
             <p className="hint">To trade heroes, click two heroes on the same team.</p>
+          )}
+          {isAdmin && (state.phase === 'preparation' || state.phase === 'complete') && (
+            <ResultPanel state={state} busy={busy} run={run} />
+          )}
+          {isAdmin && state.phase !== 'setup' && (
+            <section className="panel" aria-label="Match details">
+              <MatchFields state={state} run={run} />
+            </section>
           )}
         </main>
       ) : (
