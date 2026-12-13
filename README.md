@@ -33,7 +33,7 @@ source. The draft follows the in-game **tournament lobby**, where bans and picks
 
 ## Running locally
 
-You need Node.js 20 or newer.
+You need Node.js 22.12 or newer.
 
 ```sh
 npm install

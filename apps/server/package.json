@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsup src/index.ts --format esm --platform node --target node20 --clean --noExternal @mlbb/engine --noExternal @mlbb/heroes",
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --target=node22 --outfile=dist/index.js --external:ws --external:zod --log-level=warning",
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit -p ."
   },
@@ -14,11 +14,11 @@
     "@mlbb/engine": "*",
     "@mlbb/heroes": "*",
     "ws": "^8.18.0",
-    "zod": "^3.24.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/ws": "^8.5.13",
-    "tsup": "^8.3.5",
+    "esbuild": "^0.28.2",
     "tsx": "^4.19.2"
   }
 }
