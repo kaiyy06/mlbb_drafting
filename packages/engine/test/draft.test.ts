@@ -90,7 +90,7 @@ describe('configure', () => {
     );
   });
 
-  it('is only allowed before the draft starts', () => {
+  it('locks draft rules once the draft starts', () => {
     expectDraftError(() => run(started(), { type: 'configure', config: { turnSeconds: 30 } }), 'INVALID_PHASE');
   });
 

@@ -81,6 +81,24 @@ describe('team and match details', () => {
     );
   });
 
+  it('allows display details to change mid-draft without touching the picks', () => {
+    let draft = run(createDraft({ heroPool: HEROES }), { type: 'start' });
+    draft = run(draft, { type: 'select', heroId: 'hero-0' });
+    draft = run(draft, {
+      type: 'configure',
+      match: { mapName: 'Golden Turret' },
+      teams: { blue: { coach: 'Jina' } },
+    });
+    expect(draft.phase).toBe('drafting');
+    expect(draft.match.mapName).toBe('Golden Turret');
+    expect(draft.teams.blue.coach).toBe('Jina');
+    expect(draft.bans.blue[0]).toBe('hero-0');
+    expectDraftError(
+      () => run(draft, { type: 'configure', config: { turnSeconds: 30 } }),
+      'INVALID_PHASE',
+    );
+  });
+
   it('swaps every team detail with the sides', () => {
     const draft = run(
       run(createDraft({ heroPool: HEROES }), {

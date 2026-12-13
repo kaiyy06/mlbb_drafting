@@ -61,7 +61,13 @@ export function applyCommand(state: DraftState, command: DraftCommand, ctx: Comm
 
   switch (command.type) {
     case 'configure': {
-      requirePhase(next, ['setup'], 'Settings can only be changed before the draft starts.');
+      // Rules and the hero pool shape the draft, so they are fixed once it starts.
+      // Names, logos and match details are display-only and can change at any time
+      // (the rotation map, for one, is only known after the draft begins).
+      const changesRules = command.config !== undefined || command.heroPool !== undefined;
+      if (changesRules) {
+        requirePhase(next, ['setup'], 'Draft rules can only be changed before the draft starts.');
+      }
       if (command.config) {
         next.config = resolveConfig(next.config, command.config);
         next.sequence = buildSequence(next.config.banFormat, next.config.pickOrder);
@@ -72,8 +78,10 @@ export function applyCommand(state: DraftState, command: DraftCommand, ctx: Comm
       if (command.match) {
         next.match = resolveMatch(next.match, command.match);
       }
-      next.heroPool = normalizeHeroPool(command.heroPool ?? next.heroPool, next.sequence.length);
-      Object.assign(next, emptySlots(next.sequence));
+      if (changesRules) {
+        next.heroPool = normalizeHeroPool(command.heroPool ?? next.heroPool, next.sequence.length);
+        Object.assign(next, emptySlots(next.sequence));
+      }
       break;
     }
 
