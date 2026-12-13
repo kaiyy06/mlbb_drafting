@@ -1,0 +1,25 @@
+{
+  "name": "@mlbb/web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Admin panel and stream overlay for the MLBB tournament draft",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@mlbb/engine": "*",
+    "@mlbb/heroes": "*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.0"
+  }
+}
