@@ -54,10 +54,33 @@ npm run typecheck  # TypeScript checks for every workspace
 npm run build      # production builds of the server and web app
 ```
 
-## 3D models
+## Stream overlay
 
-The 3D background and hero models come next. **The repository will not include hero models.** Mobile
-Legends heroes belong to Moonton, and most free models online are ripped from the game. Instead, each
-streamer will supply their own models as `models/<hero-id>.glb`, using the ids in
-`packages/heroes/src/index.ts`. Models will be compressed (Draco/Meshopt geometry, KTX2 textures) and
-loaded only for heroes that get picked, so the overlay stays light in a background tab.
+The overlay (`/overlay/:room`) is a broadcast draft bar laid out for a 1920×1080 frame. Everything
+around the bar is transparent, so it can sit over the camera feed. In OBS, add it as a *Browser Source*
+with width 1920 and height 1080.
+
+It shows each team's coach, bans, picks with player names, and the map, event, stage, match and game.
+After the admin records each game's winner, the pick cards also show the hero's pick, ban and win-rate
+counts for the series.
+
+### 3D layer
+
+When a hero is picked, its 3D model turns in on the pick card. Particles drift across the bar. Choose
+the effect level in the overlay URL:
+
+| URL | Effects | Cost |
+|---|---|---|
+| `/overlay/ROOM` | Hero models and particles | The particles redraw at 30 fps |
+| `/overlay/ROOM?fx=lite` | Hero models only | The GPU is idle between picks |
+| `/overlay/ROOM?fx=off` | No WebGL | 2D only |
+
+Three.js is downloaded only by the overlay, and only when effects are on. All models share one WebGL
+canvas, and frames are drawn only while something moves.
+
+### Hero art
+
+**The repository does not include hero models or portraits.** Mobile Legends heroes belong to Moonton,
+and most free models online are ripped from the game. Each streamer supplies their own files in
+`apps/web/public/assets/`; see [apps/web/public/assets/README.md](apps/web/public/assets/README.md).
+Without them, the overlay shows hero names, initials and team marks.
